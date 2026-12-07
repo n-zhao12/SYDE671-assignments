@@ -9,6 +9,18 @@
     <title>Assignment 5: Optical Flow | SYDE 671</title>
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../Assignment3/report.css">
+    <style>
+        .assignment-three .comparison-pair img {
+            height: auto;
+            max-height: none;
+        }
+
+        @media (min-width: 760px) {
+            .comparison-triple {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+    </style>
 </head>
 
 <body class="assignment-three" id="top">
@@ -36,7 +48,7 @@
             <a href="#preparation">Image preparation</a>
             <a href="#lucas-kanade">Part A &middot; Lucas–Kanade</a>
             <a href="#horn-schunck">Part B &middot; Horn–Schunck</a>
-            <a href="#implementation">Implementation</a>
+            <a href="#implementation">Python code</a>
         </nav>
 
         <section class="report-section" id="preparation">
@@ -46,71 +58,76 @@
                 The spatial derivatives are centered differences of the mean frame with replicated boundary pixels.
                 The temporal derivative is the second frame minus the first.</p>
             <p>Flow is measured in pixels per frame. Positive <var>u</var> points right and positive <var>v</var>
-                points down. The arrow magnification is printed on each plot and held constant within each
-                comparison. Select a plot to view it at full size.</p>
+                points down. The arrow magnification is printed on each plot. Select a plot to view it at full size.</p>
         </section>
 
         <section class="report-section" id="lucas-kanade">
             <h2>Part A &middot; Single-scale Lucas–Kanade</h2>
+            <h3>Implementation choices and threshold</h3>
             <p>Lucas–Kanade fits one displacement per window by minimizing the sum of squared brightness residuals
                 <var>I</var><sub>x</sub><var>u</var> + <var>I</var><sub>y</sub><var>v</var> +
                 <var>I</var><sub>t</sub>. The normal matrix <var>A</var><sup>T</sup><var>A</var> is built from window
                 sums of <var>I</var><sub>x</sub><sup>2</sup>, <var>I</var><sub>x</sub><var>I</var><sub>y</sub>, and
-                <var>I</var><sub>y</sub><sup>2</sup>. Near an image boundary, the sums use the pixels inside the image.</p>
+                <var>I</var><sub>y</sub><sup>2</sup>. I compute these sums with a uniform box filter scaled by the
+                window area, then solve the 2 &times; 2 system at each pixel that passes the threshold. Near an
+                image boundary, the sums use the pixels inside the image.</p>
             <p>The matrix needs rank two to determine both motion components. A flat patch provides no directional
                 evidence, and a single edge constrains only motion perpendicular to it. This is the aperture problem.
-                I use the minimum eigenvalue threshold of <strong>0.01</strong> and return a zero vector where the
-                threshold or rank check fails.</p>
+                I keep the assignment's minimum eigenvalue threshold of <strong>0.01</strong> for every window size.
+                If the smaller eigenvalue falls below 0.01 or the matrix is numerically rank deficient, the code
+                leaves both flow components at zero.</p>
 
-            <h3>Synthetic texture</h3>
+            <h3>Performance on the test images</h3>
+            <h4>Synthetic texture</h4>
             <p><code>synth_000.pgm</code> &rarr; <code>synth_001.pgm</code></p>
             <div class="comparison-pair">
                 <figure>
                     <a href="./results/lk_synth_9x9.png"><img src="./results/lk_synth_9x9.png" width="960"
                             height="960" loading="lazy" alt="Synthetic texture with a 9 by 9 Lucas–Kanade flow field"></a>
-                    <figcaption>9 &times; 9 window &middot; 97.8% nonzero flow</figcaption>
+                    <figcaption>9 &times; 9 window</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/lk_synth_15x15.png"><img src="./results/lk_synth_15x15.png" width="960"
                             height="960" loading="lazy" alt="Synthetic texture with a 15 by 15 Lucas–Kanade flow field"></a>
-                    <figcaption>15 &times; 15 window &middot; 100.0% nonzero flow</figcaption>
+                    <figcaption>15 &times; 15 window</figcaption>
                 </figure>
             </div>
             <p>Both windows recover a coherent field. Arrows point mostly down on the right and turn toward the lower
-                left on the left side. Both estimates have median components of about (&minus;0.40, 1.01) pixels per
-                frame. The texture supplies gradients in multiple directions, so the larger window adds little coverage.</p>
+                left on the left side. The texture supplies gradients in multiple directions even in small windows,
+                so the larger window adds little coverage.</p>
 
-            <h3>Rotating sphere</h3>
+            <h4>Rotating sphere</h4>
             <p><code>sphere.0.ppm</code> &rarr; <code>sphere.1.ppm</code></p>
             <div class="comparison-pair">
                 <figure>
                     <a href="./results/lk_sphere_15x15.png"><img src="./results/lk_sphere_15x15.png" width="960"
                             height="960" loading="lazy" alt="Sphere with a 15 by 15 Lucas–Kanade flow field"></a>
-                    <figcaption>15 &times; 15 window &middot; 32.5% nonzero flow</figcaption>
+                    <figcaption>15 &times; 15 window</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/lk_sphere_21x21.png"><img src="./results/lk_sphere_21x21.png" width="960"
                             height="960" loading="lazy" alt="Sphere with a 21 by 21 Lucas–Kanade flow field"></a>
-                    <figcaption>21 &times; 21 window &middot; 44.0% nonzero flow</figcaption>
+                    <figcaption>21 &times; 21 window</figcaption>
                 </figure>
             </div>
             <p>The arrows point down and right on the sphere's left side and up and right on its right side,
                 consistent with rotation. The striped background mainly supplies evidence in one gradient direction
-                and shows little estimated flow. The larger window increases coverage and mixes evidence across the
-                silhouette.</p>
+                and shows little estimated flow. The larger window estimates motion across more of the sphere.
+                It also mixes evidence across the silhouette, so some estimated motion extends into the stationary
+                background.</p>
 
-            <h3>Oxford corridor</h3>
+            <h4>Oxford corridor</h4>
             <p><code>bt.000.pgm</code> &rarr; <code>bt.001.pgm</code></p>
             <div class="comparison-pair">
                 <figure>
                     <a href="./results/lk_corridor_15x15.png"><img src="./results/lk_corridor_15x15.png" width="960"
                             height="960" loading="lazy" alt="Corridor with a 15 by 15 Lucas–Kanade flow field"></a>
-                    <figcaption>15 &times; 15 window &middot; 58.4% nonzero flow</figcaption>
+                    <figcaption>15 &times; 15 window</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/lk_corridor_21x21.png"><img src="./results/lk_corridor_21x21.png" width="960"
                             height="960" loading="lazy" alt="Corridor with a 21 by 21 Lucas–Kanade flow field"></a>
-                    <figcaption>21 &times; 21 window &middot; 77.3% nonzero flow</figcaption>
+                    <figcaption>21 &times; 21 window</figcaption>
                 </figure>
             </div>
             <p>The vectors broadly point away from the distant center, consistent with forward camera motion. Flat
@@ -122,81 +139,119 @@
             <p>Small windows preserve local motion changes but can contain too few gradients in different directions
                 for a stable solve. Large windows pool more evidence and reduce sensitivity to noise. They also fit
                 a single displacement across a larger region, which can blur motion boundaries. Because the threshold
-                applies to sums, larger windows can pass it at more pixels.</p>
+                applies to sums, a larger window can collect enough evidence in a second gradient direction to pass
+                0.01 where a smaller window fails. This explains why increasing the window notably increases coverage
+                on the sphere and corridor, where many patches are smooth or dominated by a single edge.</p>
         </section>
 
         <section class="report-section" id="horn-schunck">
             <h2>Part B &middot; Horn–Schunck</h2>
+            <h3>Implementation choices and thresholds</h3>
             <p>Horn–Schunck minimizes the squared brightness residuals across the image plus a smoothness penalty.
                 The penalty is <var>&lambda;</var> times the sum of squared differences in <var>u</var> and
-                <var>v</var> across horizontal and vertical neighbors. Each pair contributes once. I solve the
-                resulting sparse linear system and compare the suggested <strong>&lambda; = 150</strong> with
-                <strong>&lambda; = 15</strong>.</p>
+                <var>v</var> across horizontal and vertical neighbors. I count each in-image neighbor pair once
+                and solve the resulting sparse linear system directly.</p>
+            <p>The fit covers the whole image. Every pixel participates, including weakly textured pixels whose
+                motion is constrained mainly by their neighbors. The only eigenvalue cutoff is a numerical rank
+                check on the <em>whole image</em>. If the smaller eigenvalue of the gradient normal matrix is at
+                most machine epsilon times the larger one, I solve along the observable direction and set the
+                unconstrained component to zero. If all spatial gradients vanish, I return zero flow.</p>
+            <p>The global fit uses <var>&lambda;</var> as the smoothness weight. I compare the suggested
+                <strong>&lambda; = 150</strong> with <strong>&lambda; = 15</strong> and
+                <strong>&lambda; = 0.015</strong>.</p>
 
-            <h3>Synthetic texture</h3>
-            <div class="comparison-pair">
+            <h3>Performance on the test images</h3>
+            <h4>Synthetic texture</h4>
+            <div class="comparison-pair comparison-triple">
                 <figure>
                     <a href="./results/hs_synth_lambda150.png"><img src="./results/hs_synth_lambda150.png" width="960"
                             height="960" loading="lazy" alt="Synthetic texture with Horn–Schunck flow at lambda 150"></a>
-                    <figcaption>&lambda; = 150 &middot; 1.03 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 150</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/hs_synth_lambda15.png"><img src="./results/hs_synth_lambda15.png" width="960"
                             height="960" loading="lazy" alt="Synthetic texture with Horn–Schunck flow at lambda 15"></a>
-                    <figcaption>&lambda; = 15 &middot; 1.03 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 15</figcaption>
+                </figure>
+                <figure>
+                    <a href="./results/hs_synth_lambda0.015.png"><img src="./results/hs_synth_lambda0.015.png"
+                            width="960" height="960" loading="lazy"
+                            alt="Synthetic texture with Horn–Schunck flow at lambda 0.015"></a>
+                    <figcaption>&lambda; = 0.015</figcaption>
                 </figure>
             </div>
-            <p>Both weights recover the dominant down-left direction. With 150, the whole field looks nearly like a
-                translation. At 15, the arrows vary slightly more across the frame and the median speed stays the same
-                to two decimal places.</p>
+            <p>The two higher weights capture the dominant down-left motion but flatten changes in direction
+                across the frame. At 0.015, gradients in the texture have more influence, and the arrows turn
+                across the image.</p>
 
-            <h3>Rotating sphere</h3>
-            <div class="comparison-pair">
+            <h4>Rotating sphere</h4>
+            <div class="comparison-pair comparison-triple">
                 <figure>
                     <a href="./results/hs_sphere_lambda150.png"><img src="./results/hs_sphere_lambda150.png" width="960"
                             height="960" loading="lazy" alt="Sphere with Horn–Schunck flow at lambda 150"></a>
-                    <figcaption>&lambda; = 150 &middot; 0.15 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 150</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/hs_sphere_lambda15.png"><img src="./results/hs_sphere_lambda15.png" width="960"
                             height="960" loading="lazy" alt="Sphere with Horn–Schunck flow at lambda 15"></a>
-                    <figcaption>&lambda; = 15 &middot; 0.16 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 15</figcaption>
+                </figure>
+                <figure>
+                    <a href="./results/hs_sphere_lambda0.015.png"><img src="./results/hs_sphere_lambda0.015.png"
+                            width="960" height="960" loading="lazy"
+                            alt="Sphere with Horn–Schunck flow at lambda 0.015"></a>
+                    <figcaption>&lambda; = 0.015</figcaption>
                 </figure>
             </div>
-            <p>Motion is nearly uniform across the sphere and background at 150. The lower weight allows slightly
-                more variation, but the flow still crosses the silhouette and misses much of the rotation pattern
-                visible with Lucas–Kanade.</p>
+            <p>At 150 and 15, the method misses the rotation and estimates nearly uniform motion across the sphere
+                and background. At 0.015, the arrows recover much of the rotation, though flow still crosses the
+                silhouette.</p>
 
-            <h3>Oxford corridor</h3>
-            <div class="comparison-pair">
+            <h4>Oxford corridor</h4>
+            <div class="comparison-pair comparison-triple">
                 <figure>
                     <a href="./results/hs_corridor_lambda150.png"><img src="./results/hs_corridor_lambda150.png"
                             width="960" height="960" loading="lazy" alt="Corridor with Horn–Schunck flow at lambda 150"></a>
-                    <figcaption>&lambda; = 150 &middot; 0.23 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 150</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/hs_corridor_lambda15.png"><img src="./results/hs_corridor_lambda15.png" width="960"
                             height="960" loading="lazy" alt="Corridor with Horn–Schunck flow at lambda 15"></a>
-                    <figcaption>&lambda; = 15 &middot; 0.46 px/frame median speed</figcaption>
+                    <figcaption>&lambda; = 15</figcaption>
+                </figure>
+                <figure>
+                    <a href="./results/hs_corridor_lambda0.015.png"><img src="./results/hs_corridor_lambda0.015.png"
+                            width="960" height="960" loading="lazy"
+                            alt="Corridor with Horn–Schunck flow at lambda 0.015"></a>
+                    <figcaption>&lambda; = 0.015</figcaption>
                 </figure>
             </div>
-            <p>The field at 150 is dominated by a weak leftward drift. At 15, the arrows point outward on both sides
-                of the distant center and extend across weakly textured wall regions.</p>
+            <p>The field at 150 is dominated by a weak leftward drift. At 15 and 0.015, the arrows spread outward
+                from the distant center, with clearer expansion at 0.015. Some vectors near wall and ceiling edges
+                remain irregular. Motion changes with scene depth, and larger displacements challenge the
+                linearized brightness equation.</p>
 
-            <h3>Smoothness tradeoff</h3>
-            <p>A high weight propagates motion into weakly textured regions but suppresses changes in direction and
-                speed. A lower weight gives local gradients more influence, retaining more of the corridor's expansion
-                while increasing sensitivity to noisy gradients and changes in brightness.</p>
+            <h3 id="smoothness-weight">Smoothness weight experiment</h3>
+            <h4>Why &lambda; = 15 oversmooths</h4>
+            <p>Scaling image intensities to [0, 1] reduces the squared brightness residuals while leaving the
+                smoothness penalty for a given flow field unchanged. Even at 15, the energy therefore strongly
+                favors nearby pixels moving together. A uniform flow pays zero smoothness cost. Recovering the
+                sphere's rotation requires the flow to vary across its surface and change sharply where it meets
+                the stationary background, so the strong penalty flattens the rotation and spreads motion across
+                the silhouette.</p>
+
+            <h4>Why use &lambda; = 0.015</h4>
+            <p>For the same flow field, 0.015 applies one thousandth of the smoothness penalty at 15. This lets
+                local brightness changes influence the estimate more strongly, recovering more of the sphere's
+                rotation and the corridor's outward expansion. I used 0.015 as the lower-weight comparison because
+                it shows these spatial changes clearly on all three pairs.</p>
+            <p>Higher weights give more consistent estimates in weakly textured areas, at the cost of smoothing
+                over motion changes. Lower weights preserve more spatial detail and are more sensitive to noisy
+                gradients.</p>
         </section>
 
         <section class="report-section references" id="implementation">
-            <h2>Implementation</h2>
-            <p>With a known shift of (0.40, &minus;0.30) pixels, both implementations returned median estimates of
-                about (0.43, &minus;0.32) pixels.</p>
-            <p>Run the scripts from the repository root with NumPy, SciPy, Pillow, and Matplotlib installed.
-                They save the quiver plots to <code>Assignment5/output</code>.</p>
-            <pre><code>python Assignment5/PartA.py
-python Assignment5/PartB.py</code></pre>
+            <h2>Python code</h2>
             <p><a href="https://github.com/n-zhao12/SYDE671-assignments/tree/main/Assignment5">Assignment 5 source code
                     and data</a></p>
         </section>

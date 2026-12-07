@@ -1,5 +1,3 @@
-"""Image preparation and quiver plotting for the optical flow experiments."""
-
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +15,6 @@ IMAGE_PAIRS = (
 
 
 def read_grayscale(path):
-    """Read the course's 8-bit and 16-bit PGM and RGB PPM files as floats."""
     with Image.open(path) as image:
         if image.mode == "I" or image.mode.startswith("I;16"):
             return np.asarray(image, dtype=np.float64) / 65535
@@ -34,7 +31,6 @@ def image_pairs():
 
 
 def image_derivatives(first, second):
-    """Compute spatial derivatives at the midpoint between the frames."""
     first = np.asarray(first, dtype=np.float64)
     second = np.asarray(second, dtype=np.float64)
     if first.ndim != 2 or first.shape != second.shape or first.size == 0:
@@ -50,7 +46,6 @@ def image_derivatives(first, second):
 
 
 def save_quiver(image, u, v, title, path, arrow_gain=4):
-    """Save a sampled flow overlay in image coordinates."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 

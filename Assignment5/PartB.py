@@ -1,5 +1,3 @@
-"""Part B: Horn–Schunck optical flow."""
-
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
@@ -11,10 +9,10 @@ else:
 
 
 ARROW_GAIN = {"synth": 4, "sphere": 32, "corridor": 12}
+COMPARISON_WEIGHT = 0.015
 
 
 def _path_laplacian(length):
-    """Build the Laplacian for differences between neighboring pixels on a line."""
     degree = np.full(length, 2.0)
     degree[0] -= 1
     degree[-1] -= 1
@@ -23,11 +21,6 @@ def _path_laplacian(length):
 
 
 def optical_flow(I1, I2, smoothness=150.0):
-    """Return Horn–Schunck flow (u, v) from I1 to I2 in pixels per frame.
-
-    The inputs are same-shaped grayscale images in [0, 1]. Smoothness is
-    the lambda multiplying the squared neighbor differences in the energy.
-    """
     if not np.isfinite(smoothness) or smoothness <= 0:
         raise ValueError("The smoothness weight must be finite and positive.")
     ix, iy, it = image_derivatives(I1, I2)
@@ -65,12 +58,12 @@ def optical_flow(I1, I2, smoothness=150.0):
 
 def main():
     for dataset, first, second in image_pairs():
-        for smoothness in (150, 15):
+        for smoothness in (150, 15, COMPARISON_WEIGHT):
             u, v = optical_flow(first, second, smoothness)
             save_quiver(
                 first, u, v, f"Horn–Schunck · {dataset.capitalize()} · λ = {smoothness}",
                 OUTPUT_DIR / f"hs_{dataset}_lambda{smoothness}.png",
-                arrow_gain=ARROW_GAIN[dataset],
+                arrow_gain=4 if smoothness == COMPARISON_WEIGHT else ARROW_GAIN[dataset],
             )
 
 

@@ -1,5 +1,3 @@
-"""Part A: single-scale Lucas–Kanade optical flow."""
-
 import numpy as np
 from scipy.ndimage import uniform_filter
 
@@ -17,12 +15,6 @@ WINDOWS = {
 
 
 def optical_flow(I1, I2, windowSize, threshold=0.01):
-    """Return Lucas–Kanade flow (u, v) from I1 to I2 in pixels per frame.
-
-    The inputs are same-shaped grayscale images in [0, 1]. Window dimensions
-    are given as (width, height). Pixels with insufficient gradient evidence
-    have both components set to zero.
-    """
     width, height = windowSize
     if any(not isinstance(size, (int, np.integer)) or size < 1 for size in (width, height)):
         raise ValueError("Window width and height must be positive integers.")
