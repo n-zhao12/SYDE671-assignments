@@ -70,7 +70,8 @@
                 sums of <var>I</var><sub>x</sub><sup>2</sup>, <var>I</var><sub>x</sub><var>I</var><sub>y</sub>, and
                 <var>I</var><sub>y</sub><sup>2</sup>. I compute these sums with a uniform box filter scaled by the
                 window area, then solve the 2 &times; 2 system at each pixel that passes the threshold. Near an
-                image boundary, the sums use the pixels inside the image.</p>
+                image boundary, the sums use the pixels inside the image.
+            </p>
             <p>The matrix needs rank two to determine both motion components. A flat patch provides no directional
                 evidence, and a single edge constrains only motion perpendicular to it. This is the aperture problem.
                 I keep the assignment's minimum eigenvalue threshold of <strong>0.01</strong> for every window size.
@@ -79,16 +80,16 @@
 
             <h3>Performance on the test images</h3>
             <h4>Synthetic texture</h4>
-            <p><code>synth_000.pgm</code> &rarr; <code>synth_001.pgm</code></p>
             <div class="comparison-pair">
                 <figure>
-                    <a href="./results/lk_synth_9x9.png"><img src="./results/lk_synth_9x9.png" width="960"
-                            height="960" loading="lazy" alt="Synthetic texture with a 9 by 9 Lucas–Kanade flow field"></a>
+                    <a href="./results/lk_synth_9x9.png"><img src="./results/lk_synth_9x9.png" width="960" height="960"
+                            loading="lazy" alt="Synthetic texture with a 9 by 9 Lucas–Kanade flow field"></a>
                     <figcaption>9 &times; 9 window</figcaption>
                 </figure>
                 <figure>
                     <a href="./results/lk_synth_15x15.png"><img src="./results/lk_synth_15x15.png" width="960"
-                            height="960" loading="lazy" alt="Synthetic texture with a 15 by 15 Lucas–Kanade flow field"></a>
+                            height="960" loading="lazy"
+                            alt="Synthetic texture with a 15 by 15 Lucas–Kanade flow field"></a>
                     <figcaption>15 &times; 15 window</figcaption>
                 </figure>
             </div>
@@ -97,7 +98,6 @@
                 so the larger window adds little coverage.</p>
 
             <h4>Rotating sphere</h4>
-            <p><code>sphere.0.ppm</code> &rarr; <code>sphere.1.ppm</code></p>
             <div class="comparison-pair">
                 <figure>
                     <a href="./results/lk_sphere_15x15.png"><img src="./results/lk_sphere_15x15.png" width="960"
@@ -117,7 +117,6 @@
                 background.</p>
 
             <h4>Oxford corridor</h4>
-            <p><code>bt.000.pgm</code> &rarr; <code>bt.001.pgm</code></p>
             <div class="comparison-pair">
                 <figure>
                     <a href="./results/lk_corridor_15x15.png"><img src="./results/lk_corridor_15x15.png" width="960"
@@ -150,7 +149,8 @@
             <p>Horn–Schunck minimizes the squared brightness residuals across the image plus a smoothness penalty.
                 The penalty is <var>&lambda;</var> times the sum of squared differences in <var>u</var> and
                 <var>v</var> across horizontal and vertical neighbors. I count each in-image neighbor pair once
-                and solve the resulting sparse linear system directly.</p>
+                and solve the resulting sparse linear system directly.
+            </p>
             <p>The fit covers the whole image. Every pixel participates, including weakly textured pixels whose
                 motion is constrained mainly by their neighbors. The only eigenvalue cutoff is a numerical rank
                 check on the <em>whole image</em>. If the smaller eigenvalue of the gradient normal matrix is at
@@ -158,14 +158,16 @@
                 unconstrained component to zero. If all spatial gradients vanish, I return zero flow.</p>
             <p>The global fit uses <var>&lambda;</var> as the smoothness weight. I compare the suggested
                 <strong>&lambda; = 150</strong> with <strong>&lambda; = 15</strong> and
-                <strong>&lambda; = 0.015</strong>.</p>
+                <strong>&lambda; = 0.015</strong>.
+            </p>
 
             <h3>Performance on the test images</h3>
             <h4>Synthetic texture</h4>
             <div class="comparison-pair comparison-triple">
                 <figure>
                     <a href="./results/hs_synth_lambda150.png"><img src="./results/hs_synth_lambda150.png" width="960"
-                            height="960" loading="lazy" alt="Synthetic texture with Horn–Schunck flow at lambda 150"></a>
+                            height="960" loading="lazy"
+                            alt="Synthetic texture with Horn–Schunck flow at lambda 150"></a>
                     <figcaption>&lambda; = 150</figcaption>
                 </figure>
                 <figure>
@@ -211,12 +213,14 @@
             <div class="comparison-pair comparison-triple">
                 <figure>
                     <a href="./results/hs_corridor_lambda150.png"><img src="./results/hs_corridor_lambda150.png"
-                            width="960" height="960" loading="lazy" alt="Corridor with Horn–Schunck flow at lambda 150"></a>
+                            width="960" height="960" loading="lazy"
+                            alt="Corridor with Horn–Schunck flow at lambda 150"></a>
                     <figcaption>&lambda; = 150</figcaption>
                 </figure>
                 <figure>
-                    <a href="./results/hs_corridor_lambda15.png"><img src="./results/hs_corridor_lambda15.png" width="960"
-                            height="960" loading="lazy" alt="Corridor with Horn–Schunck flow at lambda 15"></a>
+                    <a href="./results/hs_corridor_lambda15.png"><img src="./results/hs_corridor_lambda15.png"
+                            width="960" height="960" loading="lazy"
+                            alt="Corridor with Horn–Schunck flow at lambda 15"></a>
                     <figcaption>&lambda; = 15</figcaption>
                 </figure>
                 <figure>
